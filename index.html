@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel de Control | Escolares</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    h1, h2, h3 { margin-top: 0; }
+    .login-box {
+      max-width: 400px;
+      margin: 60px auto;
+      text-align: center;
+    }
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--primary); }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-secondary { background: #475569; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); }
+    .stat-value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .badge-active { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .badge-paused { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .msg {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      min-height: 20px;
+    }
+    .msg-err { color: #f87171; }
+    .msg-ok { color: #4ade80; }
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hidden { display: none !important; }
+    a { color: #60a5fa; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Login View -->
+    <div id="login-view" class="card login-box">
+      <h2><i class="fas fa-shield-alt"></i> Acceso Admin</h2>
+      <p style="color: var(--muted); font-size: 0.9rem;">Ingresa la contraseña o usa tu llave de acceso</p>
+      <form id="login-form">
+        <input type="password" id="password-input" placeholder="Contraseña" autocomplete="current-password" required>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-login">
+          <i class="fas fa-sign-in-alt"></i> Entrar con contraseña
+        </button>
+      </form>
+      <button id="btn-passkey-login" class="btn btn-outline btn-block hidden" style="margin-top: 10px;">
+        <i class="fas fa-fingerprint"></i> Entrar con Llave de acceso
+      </button>
+      <div id="login-msg" class="msg msg-err"></div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view" class="hidden">
+      <div class="header-row">
+        <div>
+          <h2 style="margin-bottom: 4px;"><i class="fas fa-chart-line"></i> Panel de Analíticas</h2>
+          <a href="https://noesio582.github.io/escolares-web/" target="_blank" rel="noopener">
+            <i class="fas fa-external-link-alt"></i> Abrir página pública
+          </a>
+        </div>
+        <div class="actions-row">
+          <button id="btn-refresh" class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Actualizar</button>
+          <button id="btn-logout" class="btn btn-outline"><i class="fas fa-sign-out-alt"></i> Salir</button>
+        </div>
+      </div>
+
+      <!-- Control de estado (Pausar / Reactivar) + Passkey -->
+      <div class="card">
+        <div class="header-row" style="margin-bottom: 0;">
+          <div>
+            <div style="font-size: 0.85rem; color: var(--muted);">Estado actual de la página</div>
+            <div style="margin-top: 6px; font-size: 1.1rem; font-weight: 700;">
+              <span id="status-badge" class="badge badge-active">ACTIVA</span>
+            </div>
+          </div>
+          <div class="actions-row">
+            <button id="btn-toggle-pause" class="btn btn-danger">
+              <i class="fas fa-pause"></i> Pausar página
+            </button>
+            <button id="btn-add-passkey" class="btn btn-primary">
+              <i class="fas fa-key"></i> Crear llave de acceso
+            </button>
+          </div>
+        </div>
+        <div id="dash-msg" class="msg"></div>
+      </div>
+
+      <!-- Resumen -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Visitas totales</div>
+          <div class="stat-value" id="stat-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Dispositivos únicos</div>
+          <div class="stat-value" id="stat-devices">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Llaves de acceso</div>
+          <div class="stat-value" id="stat-passkeys">0</div>
+        </div>
+      </div>
+
+      <!-- Registro de visitas -->
+      <div class="card">
+        <div class="header-row">
+          <h3 style="margin: 0;">Registro de accesos</h3>
+          <button id="btn-clear" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.82rem;">
+            <i class="fas fa-trash"></i> Limpiar historial
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha y hora</th>
+                <th>IP</th>
+                <th>Ubicación</th>
+                <th>Dispositivo</th>
+                <th>Visitas (este disp.)</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="logs-body">
+              <tr><td colspan="6" style="color: var(--muted);">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "https://escolares-analytics.escolares-worker.workers.dev";
+    let sessionToken = sessionStorage.getItem("admin_token") || "";
+    let currentPaused = false;
+    let passkeyAllowCreds = [];
+
+    const loginView = document.getElementById("login-view");
+    const dashView = document.getElementById("dashboard-view");
+    const loginMsg = document.getElementById("login-msg");
+    const dashMsg = document.getElementById("dash-msg");
+    const btnPasskeyLogin = document.getElementById("btn-passkey-login");
+
+    function b64urlToBuf(b64url) {
+      const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+      const bin = atob(b64 + pad);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr.buffer;
+    }
+
+    function bufToB64url(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    async function checkPasskeyAvailability() {
+      if (!window.PublicKeyCredential) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/passkey/challenge`, { method: "POST" });
+        const data = await res.json();
+        if (Array.isArray(data.allowCredentials) && data.allowCredentials.length > 0) {
+          passkeyAllowCreds = data.allowCredentials;
+          btnPasskeyLogin.classList.remove("hidden");
+        }
+      } catch {}
+    }
+
+    function showDashboard() {
+      loginView.classList.add("hidden");
+      dashView.classList.remove("hidden");
+      loadData();
+    }
+
+    function logout() {
+      sessionToken = "";
+      sessionStorage.removeItem("admin_token");
+      dashView.classList.add("hidden");
+      loginView.classList.remove("hidden");
+      loginMsg.textContent = "";
+      checkPasskeyAvailability();
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginMsg.textContent = "";
+      const password = document.getElementById("password-input").value;
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          loginMsg.textContent = data.error || "Error al iniciar sesión";
+          return;
+        }
+        sessionToken = data.token;
+        sessionStorage.setItem("admin_token", sessionToken);
+        document.getElementById("password-input").value = "";
+        showDashboard();
+      } catch {
+        loginMsg.textContent = "No se pudo conectar con el servidor";
+      }
+    });
+
+    btnPasskeyLogin.addEventListener("click", async () => {
+      loginMsg.textContent = "";
+      try {
+        const chRes = await fetch(`${API_BASE}/api/admin/passkey/challenge`, { method: "POST" });
+        const chData = await chRes.json();
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge: b64urlToBuf(chData.challenge),
+            rpId: chData.rpId,
+            allowCredentials: chData.allowCredentials.map((c) => ({
+              id: b64urlToBuf(c.id),
+              type: "public-key",
+            })),
+            userVerification: "preferred",
+            timeout: 60000,
+          },
+        });
+        const res = await fetch(`${API_BASE}/api/admin/passkey/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: assertion.id,
+            clientDataJSON: bufToB64url(assertion.response.clientDataJSON),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          loginMsg.textContent = data.error || "No se pudo validar la llave";
+          return;
+        }
+        sessionToken = data.token;
+        sessionStorage.setItem("admin_token", sessionToken);
+        showDashboard();
+      } catch (err) {
+        loginMsg.textContent = "Autenticación con llave cancelada o no disponible";
+      }
+    });
+
+    document.getElementById("btn-add-passkey").addEventListener("click", async () => {
+      dashMsg.className = "msg";
+      dashMsg.textContent = "";
+      if (!window.PublicKeyCredential) {
+        dashMsg.className = "msg msg-err";
+        dashMsg.textContent = "Tu navegador no soporta llaves de acceso (WebAuthn).";
+        return;
+      }
+      try {
+        const chRes = await fetch(`${API_BASE}/api/admin/passkey/challenge`, { method: "POST" });
+        const chData = await chRes.json();
+        const userId = new TextEncoder().encode("admin-noesio582");
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge: b64urlToBuf(chData.challenge),
+            rp: { name: "Escolares Admin", id: chData.rpId },
+            user: {
+              id: userId,
+              name: "admin@noesio582",
+              displayName: "Erick Duarte (Admin)",
+            },
+            pubKeyCredParams: [
+              { alg: -7, type: "public-key" },
+              { alg: -257, type: "public-key" },
+            ],
+            authenticatorSelection: {
+              residentKey: "preferred",
+              userVerification: "preferred",
+            },
+            timeout: 60000,
+          },
+        });
+        const res = await fetch(`${API_BASE}/api/admin/passkey/register`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${sessionToken}`,
+          },
+          body: JSON.stringify({
+            id: cred.id,
+            clientDataJSON: bufToB64url(cred.response.clientDataJSON),
+            label: navigator.platform || "Dispositivo",
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          dashMsg.className = "msg msg-err";
+          dashMsg.textContent = data.error || "Error al guardar llave";
+          return;
+        }
+        dashMsg.className = "msg msg-ok";
+        dashMsg.textContent = "Llave de acceso creada correctamente. Ya puedes usarla para entrar.";
+        loadData();
+      } catch {
+        dashMsg.className = "msg msg-err";
+        dashMsg.textContent = "Creación de llave cancelada.";
+      }
+    });
+
+    function renderPauseState(paused) {
+      currentPaused = paused;
+      const badge = document.getElementById("status-badge");
+      const btn = document.getElementById("btn-toggle-pause");
+      if (paused) {
+        badge.className = "badge badge-paused";
+        badge.textContent = "EN PAUSA";
+        btn.className = "btn btn-success";
+        btn.innerHTML = '<i class="fas fa-play"></i> Reactivar página';
+      } else {
+        badge.className = "badge badge-active";
+        badge.textContent = "ACTIVA";
+        btn.className = "btn btn-danger";
+        btn.innerHTML = '<i class="fas fa-pause"></i> Pausar página';
+      }
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/data`, {
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        if (res.status === 401) {
+          logout();
+          return;
+        }
+        const data = await res.json();
+        renderPauseState(data.paused);
+        document.getElementById("stat-total").textContent = data.totalVisits ?? 0;
+        document.getElementById("stat-devices").textContent = data.uniqueDevices ?? 0;
+        document.getElementById("stat-passkeys").textContent = data.passkeyCount ?? 0;
+
+        const tbody = document.getElementById("logs-body");
+        if (!data.logs || data.logs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="color: var(--muted);">Sin visitas registradas aún.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.logs
+          .map((log) => {
+            const fecha = new Date(log.timestamp).toLocaleString("es-MX", {
+              dateStyle: "short",
+              timeStyle: "medium",
+            });
+            const loc = [log.city, log.country].filter(Boolean).join(", ") || "-";
+            const estado = log.pausedAtVisit
+              ? '<span class="badge badge-paused">Pausada</span>'
+              : '<span class="badge badge-active">Activa</span>';
+            return `<tr>
+              <td>${fecha}</td>
+              <td><code>${log.ip || "-"}</code></td>
+              <td>${loc}</td>
+              <td>${log.device || "-"}</td>
+              <td><strong>${log.visitNumber || 1}</strong></td>
+              <td>${estado}</td>
+            </tr>`;
+          })
+          .join("");
+      } catch {
+        dashMsg.className = "msg msg-err";
+        dashMsg.textContent = "Error al cargar datos del servidor.";
+      }
+    }
+
+    document.getElementById("btn-toggle-pause").addEventListener("click", async () => {
+      dashMsg.textContent = "";
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/pause`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${sessionToken}`,
+          },
+          body: JSON.stringify({ paused: !currentPaused }),
+        });
+        if (res.status === 401) return logout();
+        const data = await res.json();
+        renderPauseState(data.paused);
+        dashMsg.className = "msg msg-ok";
+        dashMsg.textContent = data.paused
+          ? "La página fue pausada. Los visitantes verán el aviso de pausa."
+          : "La página fue reactivada y vuelve a estar visible.";
+      } catch {
+        dashMsg.className = "msg msg-err";
+        dashMsg.textContent = "No se pudo cambiar el estado.";
+      }
+    });
+
+    document.getElementById("btn-clear").addEventListener("click", async () => {
+      if (!confirm("¿Seguro que deseas borrar todo el historial de visitas?")) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/clear`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        if (res.status === 401) return logout();
+        loadData();
+      } catch {}
+    });
+
+    document.getElementById("btn-refresh").addEventListener("click", loadData);
+    document.getElementById("btn-logout").addEventListener("click", logout);
+
+    if (sessionToken) {
+      showDashboard();
+    } else {
+      checkPasskeyAvailability();
+    }
+  </script>
+</body>
+</html>
