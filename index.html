@@ -278,7 +278,7 @@
         const hasPasskey = Boolean(data.hasPasskey || (Array.isArray(data.allowCredentials) && data.allowCredentials.length > 0));
         if (hasPasskey) {
           passkeyAllowCreds = data.allowCredentials;
-          loginForm.classList.add("hidden");
+          if (loginForm) loginForm.remove();
           btnPasskeyLogin.classList.remove("hidden");
           subtitle.textContent = "Usa tu llave de acceso para entrar";
         } else {
