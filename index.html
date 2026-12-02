@@ -147,15 +147,15 @@
     <!-- Login View -->
     <div id="login-view" class="card login-box">
       <h2><i class="fas fa-shield-alt"></i> Acceso Admin</h2>
-      <p style="color: var(--muted); font-size: 0.9rem;">Ingresa la contraseña o usa tu llave de acceso</p>
-      <form id="login-form">
+      <p id="login-subtitle" style="color: var(--muted); font-size: 0.9rem;">Verificando método de acceso...</p>
+      <form id="login-form" class="hidden">
         <input type="password" id="password-input" placeholder="Contraseña" autocomplete="current-password" required>
         <button type="submit" class="btn btn-primary btn-block" id="btn-login">
-          <i class="fas fa-sign-in-alt"></i> Entrar con contraseña
+          <i class="fas fa-sign-in-alt"></i> Entrar para crear primera llave
         </button>
       </form>
-      <button id="btn-passkey-login" class="btn btn-outline btn-block hidden" style="margin-top: 10px;">
-        <i class="fas fa-fingerprint"></i> Entrar con Llave de acceso
+      <button id="btn-passkey-login" class="btn btn-primary btn-block hidden">
+        <i class="fas fa-fingerprint"></i> Iniciar sesión con llave de acceso
       </button>
       <div id="login-msg" class="msg msg-err"></div>
     </div>
@@ -270,15 +270,25 @@
     }
 
     async function checkPasskeyAvailability() {
-      if (!window.PublicKeyCredential) return;
+      const loginForm = document.getElementById("login-form");
+      const subtitle = document.getElementById("login-subtitle");
       try {
         const res = await fetch(`${API_BASE}/api/admin/passkey/challenge`, { method: "POST" });
         const data = await res.json();
-        if (Array.isArray(data.allowCredentials) && data.allowCredentials.length > 0) {
+        const hasPasskey = Boolean(data.hasPasskey || (Array.isArray(data.allowCredentials) && data.allowCredentials.length > 0));
+        if (hasPasskey) {
           passkeyAllowCreds = data.allowCredentials;
+          loginForm.classList.add("hidden");
           btnPasskeyLogin.classList.remove("hidden");
+          subtitle.textContent = "Usa tu llave de acceso para entrar";
+        } else {
+          btnPasskeyLogin.classList.add("hidden");
+          loginForm.classList.remove("hidden");
+          subtitle.textContent = "Configuración inicial: ingresa la contraseña para crear tu primera llave de acceso";
         }
-      } catch {}
+      } catch {
+        subtitle.textContent = "No se pudo conectar con el servidor";
+      }
     }
 
     function showDashboard() {
