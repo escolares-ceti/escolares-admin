@@ -162,7 +162,7 @@
       <div class="header-row">
         <div>
           <h2 style="margin-bottom: 4px;"><i class="fas fa-chart-line"></i> Panel de Analíticas</h2>
-          <a href="https://noesio582.github.io/escolares-web/" target="_blank" rel="noopener">
+          <a href="https://escolares-ceti.github.io/escolares-web/" target="_blank" rel="noopener">
             <i class="fas fa-external-link-alt"></i> Abrir página pública
           </a>
         </div>
@@ -366,14 +366,14 @@
       try {
         const chRes = await fetch(`${API_BASE}/api/admin/passkey/challenge`, { method: "POST" });
         const chData = await chRes.json();
-        const userId = new TextEncoder().encode("admin-noesio582");
+        const userId = new TextEncoder().encode("admin-escolares-ceti");
         const cred = await navigator.credentials.create({
           publicKey: {
             challenge: b64urlToBuf(chData.challenge),
             rp: { name: "Escolares Admin", id: chData.rpId },
             user: {
               id: userId,
-              name: "admin@noesio582",
+              name: "admin@escolares-ceti",
               displayName: "Erick Duarte (Admin)",
             },
             pubKeyCredParams: [
