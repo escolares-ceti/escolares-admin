@@ -165,13 +165,28 @@
       <div class="header-row">
         <div>
           <h2 style="margin-bottom: 4px;"><i class="fas fa-chart-line"></i> Panel de Analíticas</h2>
-          <a href="https://escolares-ceti.github.io/escolares-web/" target="_blank" rel="noopener">
-            <i class="fas fa-external-link-alt"></i> Abrir página pública
+          <a id="public-link" href="https://escolares-ceti.github.io/escolares-web/" target="_blank" rel="noopener">
+            <i class="fas fa-external-link-alt"></i> Abrir página pública (<span id="public-link-label">escolares-web</span>)
           </a>
         </div>
         <div class="actions-row">
           <button id="btn-refresh" class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Actualizar</button>
           <button id="btn-logout" class="btn btn-outline"><i class="fas fa-sign-out-alt"></i> Salir</button>
+        </div>
+      </div>
+
+      <!-- Lista de estudiantes -->
+      <div class="card" style="padding: 14px 20px;">
+        <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 10px;">
+          <i class="fas fa-users"></i> Estudiantes
+        </div>
+        <div id="student-list" class="actions-row">
+          <button class="btn btn-primary student-tab" data-site="erick" data-url="https://escolares-ceti.github.io/escolares-web/" data-repo="escolares-web">
+            <i class="fas fa-user-graduate"></i> Erick Alberto Duarte Cornejo
+          </button>
+          <button class="btn btn-outline student-tab" data-site="zorhe" data-url="https://escolares-ceti.github.io/escolaresz/" data-repo="escolaresz">
+            <i class="fas fa-user-graduate"></i> Zorhe Uriel Lopez Alferez
+          </button>
         </div>
       </div>
 
@@ -245,6 +260,7 @@
     const API_BASE = "https://escolares-analytics.escolares-worker.workers.dev";
     let sessionToken = sessionStorage.getItem("admin_token") || "";
     let currentPaused = false;
+    let currentSite = "erick";
     let passkeyAllowCreds = [];
 
     const loginView = document.getElementById("login-view");
@@ -446,7 +462,7 @@
 
     async function loadData() {
       try {
-        const res = await fetch(`${API_BASE}/api/admin/data`, {
+        const res = await fetch(`${API_BASE}/api/admin/data?site=${encodeURIComponent(currentSite)}`, {
           headers: { Authorization: `Bearer ${sessionToken}` },
         });
         if (res.status === 401) {
@@ -499,7 +515,7 @@
             "Content-Type": "application/json",
             Authorization: `Bearer ${sessionToken}`,
           },
-          body: JSON.stringify({ paused: !currentPaused }),
+          body: JSON.stringify({ site: currentSite, paused: !currentPaused }),
         });
         if (res.status === 401) return logout();
         const data = await res.json();
@@ -519,11 +535,31 @@
       try {
         const res = await fetch(`${API_BASE}/api/admin/clear`, {
           method: "POST",
-          headers: { Authorization: `Bearer ${sessionToken}` },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${sessionToken}`,
+          },
+          body: JSON.stringify({ site: currentSite }),
         });
         if (res.status === 401) return logout();
         loadData();
       } catch {}
+    });
+
+    document.querySelectorAll(".student-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentSite = btn.dataset.site;
+        document.querySelectorAll(".student-tab").forEach((b) => {
+          b.classList.toggle("btn-primary", b === btn);
+          b.classList.toggle("btn-outline", b !== btn);
+        });
+        const link = document.getElementById("public-link");
+        const label = document.getElementById("public-link-label");
+        if (link) link.href = btn.dataset.url;
+        if (label) label.textContent = btn.dataset.repo;
+        dashMsg.textContent = "";
+        loadData();
+      });
     });
 
     document.getElementById("btn-refresh").addEventListener("click", loadData);
